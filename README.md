@@ -55,6 +55,9 @@ support: visual comfort (digital eye strain) and evening circadian light exposur
    blue reduction, warmer tone and a brightness cap.
 5. **Brightness is the primary lever.** The literature shows dimming reduces light reaching
    the eye far more effectively than tinting, so the filter combines both.
+6. **Overlay dimming, not system-brightness dimming.** On PWM OLEDs (especially Samsung at
+   low brightness) lowering the panel brightness deepens flicker; the app dims with an
+   overlay scrim so the panel keeps a higher duty cycle. See §3.1.
 
 ---
 
@@ -98,6 +101,46 @@ Short, honest summary of what the research says (this drives the design):
 - A software overlay cannot change the panel's PWM frequency, but reducing overall light and
   avoiding very low brightness helps. The app therefore prefers a brightness cap over
   extreme dimming.
+
+### 3.1 How phones actually emit light (Samsung, Xiaomi, OLED/LCD)
+
+**OLED / AMOLED (most modern Samsung, Xiaomi and flagships)**
+- Each pixel emits its own light — there is no backlight. The blue subpixel is the least
+  efficient, so panels often boost blue or enlarge the blue subpixel; the emitted spectrum
+  has narrow peaks with the blue peak around **~450–460 nm**.
+- Brightness is controlled two ways:
+  - **PWM (pulse-width modulation):** pixels switch fully on/off rapidly; brightness is the
+    duty cycle. For pure PWM the percent flicker is effectively 100 %, and at low brightness
+    the off-time is longer, so flicker is most noticeable in dim rooms.
+  - **DC dimming:** lowers the current/voltage to each pixel; no flicker, but can shift
+    colour/contrast at low levels. Often used only at high brightness.
+- Vendors:
+  - **Samsung:** AMOLED PWM was ~240 Hz for years and ~492 Hz on the Galaxy S24; the
+    Galaxy S26 is reported at ~240–480 Hz with **no DC-like/flicker-reduction option**.
+    Built-in tools: **Eye Comfort Shield** (adjustable blue-light filter), **Extra dim**,
+    and **Dark mode**.
+  - **Xiaomi / Redmi:** dual dimming — **DC dimming at high brightness + high-frequency PWM
+    at low brightness** (1920 Hz on Xiaomi 14/15 and Redmi Note 14 Pro, 2160 Hz on MIX Flip,
+    up to 3840 Hz on Xiaomi 17T). Built-in **Reading mode** (Classic/Paper/Cycle) plus
+    TÜV Rheinland Low Blue Light / Flicker Free / Circadian Friendly certifications.
+- **LCD (budget phones):** LED backlight + colour filters; blue peak ≈ 450 nm from the
+  backlight; usually PWM only at low brightness and DC-like at higher brightness.
+
+**Why this matters for a software filter**
+- A third-party overlay **cannot change the panel's PWM frequency or DC mode**. It can only
+  change the light that reaches the eye.
+- **Prefer overlay dimming over lowering system brightness** on PWM OLEDs (especially
+  Samsung at low brightness). Lowering system brightness increases PWM off-time (deeper,
+  more visible flicker); a black overlay scrim dims the light while keeping the panel's duty
+  cycle high, so the panel itself flickers less. This is a core reason the app dims with an
+  overlay rather than forcing system brightness down.
+- Warm tint cuts the blue peak (~450–460 nm) reaching the eye. Because the OLED blue peak is
+  narrow, a modest warm tint is effective there while largely preserving red/green.
+- On OLED, black pixels are off, so **dark mode + the filter** is the most light-efficient
+  combination for evening use.
+- The app cannot measure a panel's PWM or spectrum, so it gives guidance (keep brightness in
+  the DC/high region, avoid very low brightness at night) rather than claiming hardware
+  control.
 
 **References**
 - AAO, *Should You Be Worried About Blue Light?* (2021)
@@ -230,7 +273,10 @@ no-effect     : percentFlicker <= 0.0333 * f
 
 For 100 % modulation (typical PWM), this gives `f > 1.25 kHz` (low risk) and `f ≥ 3 kHz`
 (no observable effect). A software overlay cannot change the panel's PWM; the app keeps
-brightness above extreme dimming to avoid making flicker more noticeable.
+brightness above extreme dimming to avoid making flicker more noticeable. On PWM panels
+(Samsung ~240–480 Hz) the app dims via the overlay scrim, which keeps the panel's duty cycle
+high; on Xiaomi panels (DC at high brightness, 1920–3840 Hz PWM at low) the user should keep
+system brightness in the DC region and let the overlay handle dimming. See §3.1.
 
 ### 4.6 Default profile parameters
 
