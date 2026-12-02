@@ -34,6 +34,7 @@ separate **Day** and **Night** profiles so it is useful both during the day and 
 | **Profiles** | `Day` and `Night` eye-protection profiles. |
 | **Purpose** | Reduce digital eye strain and limit evening short-wavelength (circadian) light. |
 | **Long sessions** | Designed for 15–20 h/day use: sustained, non-flickering tint with a brightness cap. |
+| **Close range** | Tuned for phones held at 20–30 cm (often closer). Night mode dims aggressively because illuminance rises with `1/d²`. |
 
 The filter is **not** marketed as retinal protection. The evidence does not support a
 retinal-damage claim for normal screen use. It targets the two things the evidence *does*
@@ -195,15 +196,29 @@ mEDI   ≈ E_eye * k_mel             (k_mel ≈ 0.6–0.9 for a white screen; lo
 
 where `L` is screen luminance (cd/m²) and `A` is the emitting area (m²).
 
-Example: `L = 200 cd/m²`, `A = 0.012 m²` (6.5″ phone), `d = 0.40 m`:
+**Phones are held close — often 20–30 cm, sometimes less.** Because illuminance scales with
+`1/d²`, close range dominates the exposure. With `L = 200 cd/m²`, `A = 0.012 m²`,
+`k_mel ≈ 0.7`:
+
+| Distance `d` | `E_eye` (lux) | mEDI (approx) |
+|---:|---:|---:|
+| 40 cm | 15.0 | 10.5 |
+| 30 cm | 26.7 | 18.7 |
+| 25 cm | 38.4 | 26.9 |
+| 20 cm | 60.0 | 42.0 |
+
+At 25 cm a 200 cd/m² screen is already ≈ 27 mEDI — far above the ≤ 10 evening target. To hit
+the target at 25 cm the screen luminance must fall to roughly **75 cd/m²**:
 
 ```
-E_eye = 200 * 0.012 / 0.16 = 15 lux
-mEDI  ≈ 15 * 0.7          ≈ 10.5 lux   → right at the evening limit
+L_max = mEDI_target / (k_mel * A / d²)
+      = 10 / (0.7 * 0.012 / 0.25²) ≈  75 cd/m²   at 25 cm
+      = 10 / (0.7 * 0.012 / 0.30²) ≈ 107 cd/m²   at 30 cm
 ```
 
-Dimming to 80 % and warming to 2700 K (lower `k_mel`) pushes this comfortably below the
-evening target. This is why Night mode combines warmth **and** dimming.
+This is why the **Night** profile dims aggressively *and* warms the tone, and why the app
+recommends holding the phone **≥ 30 cm** away. For very close use the user should also lower
+the system brightness. A distance reminder is on the roadmap.
 
 ### 4.5 Flicker thresholds (IEEE Std 1789-2015)
 
@@ -219,13 +234,15 @@ brightness above extreme dimming to avoid making flicker more noticeable.
 
 ### 4.6 Default profile parameters
 
-| Profile | CCT | Tint alpha `a` | Dim alpha `d` | Blue reduction* | mEDI (example) |
+| Profile | CCT | Tint alpha `a` | Dim alpha `d` | Blue reduction* | mEDI (30 cm, ~200 cd/m² base) |
 |---|---:|---:|---:|---:|---:|
 | **Day** | 4500 K | 0.20 | 0.05 | ≈ 5 % | ~ 30 lux |
-| **Night** | 2700 K | 0.55 | 0.25 | ≈ 36 % | < 10 lux |
+| **Night** | 2700 K | 0.55 | 0.40 | ≈ 36 % | ≈ 11 lux |
 
-\* for white content, computed with §4.2. Values are deliberately conservative and are
-exposed as user-adjustable sliders.
+\* for white content, computed with §4.2. Night dimming assumes a ~200 cd/m² baseline; the
+resulting ~120 cd/m² at 30 cm lands near the ≤10 mEDI evening target. At 20–25 cm the user
+should also lower the system brightness (see §4.4). Values are deliberately conservative and
+are exposed as user-adjustable sliders.
 
 ---
 
@@ -386,6 +403,7 @@ First run:
 - [ ] Manual persistent toggle + boot restore
 - [ ] Day / Night profiles + sliders
 - [ ] Ambient-light auto tuning (optional, off by default — activation stays manual)
+- [ ] Close-range distance reminder / guidance
 - [ ] Flicker-safe minimum brightness
 - [ ] On-device validation (subjective comfort + lux / mEDI / CCT measurements)
 - [ ] Release build + signed APK
