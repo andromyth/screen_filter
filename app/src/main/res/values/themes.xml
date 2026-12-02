@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.ScreenFilter" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#FF8A00</item>
+        <item name="android:statusBarColor">#1A1A1A</item>
+        <item name="android:windowBackground">#FFF7F0</item>
+    </style>
+</resources>

@@ -334,12 +334,20 @@ windowManager.addView(overlayView, params)
 
 ### 5.3 Drawing the tint
 
-`OverlayView.onDraw` paints the dim scrim first, then the warm tint:
+`OverlayView.onDraw` applies the warm tint first, then the dim scrim, so the result is
+`(1 - d) * [(1 - a) * src + a * C]`:
 
-```kotlin
-override fun onDraw(canvas: Canvas) {
-    canvas.drawColor(Color.argb((dimAlpha  * 255).toInt(), 0, 0, 0))
-    canvas.drawColor(Color.argb((tintAlpha * 255).toInt(), r, g, b))
+```java
+@Override
+protected void onDraw(Canvas canvas) {
+    if (tintAlpha > 0f) {
+        paint.setColor(Color.argb((int) (tintAlpha * 255f), r, g, b));
+        canvas.drawPaint(paint);
+    }
+    if (dimAlpha > 0f) {
+        paint.setColor(Color.argb((int) (dimAlpha * 255f), 0, 0, 0));
+        canvas.drawPaint(paint);
+    }
 }
 ```
 
@@ -385,11 +393,11 @@ tint and dim sliders; switching profile resets them to that profile's defaults.
 app/src/main/
 ├── AndroidManifest.xml
 ├── java/com/andromyth/screenfilter/
-│   ├── MainActivity.kt      # toggle, profile selector, sliders, permission flow
-│   ├── FilterService.kt     # foreground service + overlay window lifecycle
-│   ├── OverlayView.kt       # custom View that draws dim + warm tint
-│   ├── FilterSettings.kt    # persisted settings + CCT→RGB math + profile defaults
-│   └── BootReceiver.kt      # restore filter after reboot when enabled
+│   ├── MainActivity.java     # toggle, profile selector, sliders, permission flow
+│   ├── FilterService.java    # foreground service + overlay window lifecycle
+│   ├── OverlayView.java      # custom View that draws warm tint + dim scrim
+│   ├── FilterSettings.java   # persisted settings + CCT→RGB math + profile defaults
+│   └── BootReceiver.java     # restore filter after reboot when enabled
 └── res/
     ├── layout/activity_main.xml
     ├── values/strings.xml
@@ -413,11 +421,12 @@ FilterService ───────────▶ OverlayView (CCT→RGB, alpha
 
 ## 7. Build and run
 
-Requirements:
+Built and verified with:
 
 - JDK 17
-- Android SDK with platform `android-35` (build-tools 35+)
-- Gradle 8.9+ (AGP 8.7+) or Gradle 9.x (AGP 9.x)
+- Android SDK platform `android-36` (build-tools 36)
+- Gradle 9.6.0, Android Gradle Plugin 9.5.3
+- Java (no AndroidX / no Kotlin dependencies)
 
 Build:
 
@@ -445,9 +454,10 @@ First run:
 ## 8. Roadmap
 
 - [x] Research + design + calculations
-- [ ] Overlay service + full-UI tint
-- [ ] Manual persistent toggle + boot restore
-- [ ] Day / Night profiles + sliders
+- [x] Mobile display-emission research (Samsung/Xiaomi OLED, PWM/DC)
+- [x] Overlay service + full-UI tint
+- [x] Manual persistent toggle + boot restore
+- [x] Day / Night profiles + sliders
 - [ ] Ambient-light auto tuning (optional, off by default — activation stays manual)
 - [ ] Close-range distance reminder / guidance
 - [ ] Flicker-safe minimum brightness

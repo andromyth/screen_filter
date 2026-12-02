@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Screen Filter</string>
+    <string name="notification_channel">Screen filter</string>
+    <string name="notification_title">Screen filter is on</string>
+    <string name="notification_text">Eye-protection filter is active</string>
+</resources>
