@@ -462,4 +462,29 @@ First run:
 - [ ] Close-range distance reminder / guidance
 - [ ] Flicker-safe minimum brightness
 - [ ] On-device validation (subjective comfort + lux / mEDI / CCT measurements)
-- [ ] Release build + signed APK
+- [x] Release build + signed APK (permanent keystore)
+
+---
+
+## 9. Signing (permanent key)
+
+Every build is signed with a committed, long-lived keystore so future rebuilds keep the same
+signature and can update an installed copy in place.
+
+| | |
+|---|---|
+| Keystore | `keystore/screen-filter-release.jks` |
+| Alias | `screenfilter` |
+| Store / key password | `ScreenFilterKey2026` |
+| Validity | 100 years (until 2126) |
+| Certificate SHA-256 | `92:34:4c:40:3f:32:de:0f:b3:c9:e0:22:32:0c:68:c6:aa:f0:fe:60:0a:d0:31:eb:6d:db:b2:e1:d7:ae:fa:94` |
+
+`keystore.properties` holds the credentials and is read by `app/build.gradle.kts`, which signs
+**both** `debug` and `release` builds with this key.
+
+> **Security note:** the keystore and password are committed to this repository, so they are
+> public. That is acceptable for a personal/sideloaded app, but do **not** use this key for a
+> Play Store release you care about — anyone with repo access could sign an update.
+
+If the key is ever changed, the new APK will not install over the old one until the old app
+is uninstalled (signature mismatch).
