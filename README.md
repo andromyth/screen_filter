@@ -1,1 +1,391 @@
-# screen_filter
+# Screen Filter
+
+An evidence-informed, full-screen **eye-protection filter for Android**.
+
+Activate it once and it stays active until you change it — the same mental model as
+Xiaomi's *Read Mode*. When active it tints the **entire UI** (app content, status bar and
+navigation bar) to reduce blue light, add a warm tone, and cap screen brightness. It has
+separate **Day** and **Night** profiles so it is useful both during the day and at night.
+
+> Status: planning + implementation in progress.
+
+---
+
+## Table of contents
+
+1. [What it does](#1-what-it-does)
+2. [Design decisions](#2-design-decisions)
+3. [Evidence base](#3-evidence-base)
+4. [Eye-protection calculations](#4-eye-protection-calculations)
+5. [How the filter is implemented](#5-how-the-filter-is-implemented)
+6. [Architecture](#6-architecture)
+7. [Build and run](#7-build-and-run)
+8. [Roadmap](#8-roadmap)
+
+---
+
+## 1. What it does
+
+| | |
+|---|---|
+| **Platform** | Android (v1) |
+| **Activation** | Manual toggle. Once enabled it stays on until the user changes/disables it (Read-Mode-like). |
+| **Coverage** | Full UI — app content plus status bar and navigation bar. |
+| **Profiles** | `Day` and `Night` eye-protection profiles. |
+| **Purpose** | Reduce digital eye strain and limit evening short-wavelength (circadian) light. |
+| **Long sessions** | Designed for 15–20 h/day use: sustained, non-flickering tint with a brightness cap. |
+
+The filter is **not** marketed as retinal protection. The evidence does not support a
+retinal-damage claim for normal screen use. It targets the two things the evidence *does*
+support: visual comfort (digital eye strain) and evening circadian light exposure.
+
+---
+
+## 2. Design decisions
+
+1. **Android only (v1).** iOS does not allow third-party system-wide overlays; Android can
+   draw an overlay over all apps, so it is the only platform where a true system-wide filter
+   is possible without root.
+2. **Manual, persistent activation.** The user flips a switch. The enabled state is stored
+   and (optionally) restored after reboot. It never auto-turns-off on its own.
+3. **Full-UI overlay.** A `TYPE_APPLICATION_OVERLAY` window is laid out to extend into the
+   system-bar insets so the tint covers the status and navigation bars too.
+4. **Day + Night profiles.** Day = mild warm tint and near-full brightness; Night = stronger
+   blue reduction, warmer tone and a brightness cap.
+5. **Brightness is the primary lever.** The literature shows dimming reduces light reaching
+   the eye far more effectively than tinting, so the filter combines both.
+
+---
+
+## 3. Evidence base
+
+Short, honest summary of what the research says (this drives the design):
+
+**Retinal safety**
+- American Academy of Ophthalmology (AAO): there is **no scientific evidence** that blue
+  light from digital devices causes retinal damage. Digital eye strain is mostly caused by
+  reduced blinking, dry eyes and accommodative effort, not blue light itself. AAO does *not*
+  recommend blue-light-blocking eyewear for screen use.
+- Cochrane review (2023, 17 RCTs, 619 people): blue-light-filtering spectacle lenses probably
+  make **no difference** to eye strain, eye health or sleep quality in the short term.
+- Narrative reviews (Ophthalmology & Therapy 2023; PMC 2023): no evidence that screen use and
+  LEDs in normal use are deleterious to the human retina; no evidence blue-blocking lenses
+  prevent AMD.
+
+**Circadian / evening light (the strongest real effect)**
+- Short-wavelength light reaching intrinsically photosensitive retinal ganglion cells
+  (ipRGCs, melanopsin, peak ≈ 460–490 nm) suppresses melatonin and shifts circadian timing.
+- Expert consensus targets (melanopic EDI at the eye):
+  - Daytime indoor: **≥ 250 lux**
+  - Evening (≥ 3 h before bed): **≤ 10 lux**
+  - Sleep environment: **≤ 1 lux** (≤ 10 lux if activity is needed)
+- Evening phone use is therefore the case where a warm, dimmed screen matters most.
+
+**Visual comfort / digital eye strain**
+- A scoping review found blocking short-wavelength blue light reduced perceived digital eye
+  strain / discomfort in several studies.
+- An integrative review found display luminance **matched to ambient illuminance** minimizes
+  visual fatigue; flicker and excessive luminance are major drivers of strain.
+- Screen-protector + Night-Shift measurements: brightness reduction from 100 % → 0 % cut
+  blue intensity at 450 nm by ≈ 98 %; Night Shift 0 → 100 % cut it by ≈ 81–86 %. Brightness
+  and warm tone are both effective, brightness more so.
+
+**Flicker (PWM)**
+- IEEE Std 1789-2015 recommends PWM dimming at 100 % modulation use **f > 1.25 kHz** (low
+  risk) and **f ≥ 3 kHz** (no observable effect). Typical OLED phones dim by PWM around
+  240–500 Hz, which can be perceived at close range / low luminance by sensitive users.
+- A software overlay cannot change the panel's PWM frequency, but reducing overall light and
+  avoiding very low brightness helps. The app therefore prefers a brightness cap over
+  extreme dimming.
+
+**References**
+- AAO, *Should You Be Worried About Blue Light?* (2021)
+- Singh et al., *Blue-light filtering spectacle lenses…*, Cochrane Database Syst Rev (2023)
+- *Blue Light Exposure: Ocular Hazards and Prevention — A Narrative Review*, Ophthalmol Ther (2023)
+- *Recommendations for daytime, evening, and nighttime indoor light exposure…*, PMC (2017)
+- *Interventions to reduce short-wavelength ("blue") light exposure at night…*, SLEEP Advances (2020)
+- IEEE Std 1789-2015, *Recommended Practices for Modulating Current in High-Brightness LEDs…*
+- *The Effect of a Screen Protector on Blue Light Intensity…*, Middle East Afr J Ophthalmol (2020)
+
+---
+
+## 4. Eye-protection calculations
+
+The app converts a target color temperature into an overlay color, then blends it over the
+screen with an alpha value. The math below is what the code uses.
+
+### 4.1 Color temperature → RGB (Tanner Helland approximation)
+
+For a target CCT `T` in kelvin, let `t = T / 100`:
+
+```
+R = 255                                        if t <= 66
+    329.698727446 * (t - 60)^-0.1332047592     if t >  66
+
+G = 99.4708025861 * ln(t) - 161.1195681661     if t <= 66
+    288.1221695283 * (t - 60)^-0.0755148492    if t >  66
+
+B = 255                                        if t >= 66
+    0                                          if t <= 19
+    138.5177312231 * ln(t - 10) - 305.0447927307  otherwise
+```
+
+Clamp each channel to `[0, 255]`.
+
+Worked examples:
+
+| CCT | RGB | Blue channel `C_B` |
+|----:|-----|-------------------:|
+| 6500 K | (255, 249, 253) | 253 |
+| 4500 K | (255, 218, 187) | 187 |
+| 3400 K | (255, 190, 135) | 135 |
+| 2700 K | (255, 167, 87)  | 87  |
+
+### 4.2 Blue reduction from alpha compositing
+
+A translucent overlay is alpha-blended over the content:
+
+```
+out = (1 - a) * src + a * C
+```
+
+For a white pixel (`src = 255`), the fraction of blue removed is:
+
+```
+blueReduction = 1 - out_B / 255 = a * (1 - C_B / 255)
+```
+
+Solving for the alpha needed to reach a target reduction `r`:
+
+```
+a = r / (1 - C_B / 255)
+```
+
+Example — Night profile at 2700 K (`C_B = 87`):
+
+```
+a = 0.40 / (1 - 87/255) = 0.40 / 0.6588 ≈ 0.607   → ~40 % blue reduction
+a = 0.30 / 0.6588                               ≈ 0.455   → ~30 % blue reduction
+```
+
+### 4.3 Brightness / dimming
+
+A black scrim with alpha `d` multiplies luminance by `(1 - d)`:
+
+```
+out = (1 - d) * src
+```
+
+So `d = 0.20` means the screen is shown at ~80 % of its normal brightness. Combined with the
+warm tint the total light reaching the eye is:
+
+```
+out = (1 - d) * [ (1 - a) * src + a * C ]
+```
+
+### 4.4 Melanopic EDI (approximate in-app estimate)
+
+Melanopic EDI (mEDI) is the daylight illuminance that would produce the same melanopic
+irradiance as the screen. For a small screen viewed at distance `d`:
+
+```
+E_eye  ≈ L * A / d²                (vertical illuminance at the eye, lux)
+mEDI   ≈ E_eye * k_mel             (k_mel ≈ 0.6–0.9 for a white screen; lower when warmer)
+```
+
+where `L` is screen luminance (cd/m²) and `A` is the emitting area (m²).
+
+Example: `L = 200 cd/m²`, `A = 0.012 m²` (6.5″ phone), `d = 0.40 m`:
+
+```
+E_eye = 200 * 0.012 / 0.16 = 15 lux
+mEDI  ≈ 15 * 0.7          ≈ 10.5 lux   → right at the evening limit
+```
+
+Dimming to 80 % and warming to 2700 K (lower `k_mel`) pushes this comfortably below the
+evening target. This is why Night mode combines warmth **and** dimming.
+
+### 4.5 Flicker thresholds (IEEE Std 1789-2015)
+
+```
+percentFlicker = (Max - Min) / (Max + Min) * 100 %
+low-risk      : percentFlicker <= 0.08   * f
+no-effect     : percentFlicker <= 0.0333 * f
+```
+
+For 100 % modulation (typical PWM), this gives `f > 1.25 kHz` (low risk) and `f ≥ 3 kHz`
+(no observable effect). A software overlay cannot change the panel's PWM; the app keeps
+brightness above extreme dimming to avoid making flicker more noticeable.
+
+### 4.6 Default profile parameters
+
+| Profile | CCT | Tint alpha `a` | Dim alpha `d` | Blue reduction* | mEDI (example) |
+|---|---:|---:|---:|---:|---:|
+| **Day** | 4500 K | 0.20 | 0.05 | ≈ 5 % | ~ 30 lux |
+| **Night** | 2700 K | 0.55 | 0.25 | ≈ 36 % | < 10 lux |
+
+\* for white content, computed with §4.2. Values are deliberately conservative and are
+exposed as user-adjustable sliders.
+
+---
+
+## 5. How the filter is implemented
+
+### 5.1 Permission
+
+System-wide overlays need the "Display over other apps" permission:
+
+```xml
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+```
+
+Runtime check: `Settings.canDrawOverlays(context)`; request via
+`Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)`.
+
+### 5.2 The overlay window
+
+A foreground service adds a full-screen view through `WindowManager`:
+
+```kotlin
+val params = WindowManager.LayoutParams(
+    WindowManager.LayoutParams.MATCH_PARENT,
+    WindowManager.LayoutParams.MATCH_PARENT,
+    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+    PixelFormat.TRANSLUCENT
+).apply {
+    gravity = Gravity.TOP or Gravity.START
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        // draw into the status/nav bar insets → true full-UI coverage
+        fitInsetsTypes = 0
+    }
+}
+windowManager.addView(overlayView, params)
+```
+
+`FLAG_NOT_TOUCHABLE` means touches pass straight through, so the phone stays usable.
+`FLAG_LAYOUT_IN_SCREEN` + `fitInsetsTypes = 0` extend the tint under the system bars.
+
+### 5.3 Drawing the tint
+
+`OverlayView.onDraw` paints the dim scrim first, then the warm tint:
+
+```kotlin
+override fun onDraw(canvas: Canvas) {
+    canvas.drawColor(Color.argb((dimAlpha  * 255).toInt(), 0, 0, 0))
+    canvas.drawColor(Color.argb((tintAlpha * 255).toInt(), r, g, b))
+}
+```
+
+`r, g, b` come from the CCT → RGB conversion (§4.1). This single view is cheap to draw and
+does not allocate per frame.
+
+### 5.4 Keeping the service alive
+
+```xml
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+<service
+    android:name=".FilterService"
+    android:exported="false"
+    android:foregroundServiceType="specialUse">
+    <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="screen tint overlay" />
+</service>
+```
+
+The service calls `startForeground()` with a low-priority notification. On Android 14+ the
+`specialUse` type and property are required.
+
+### 5.5 Persistence ("stays until changed")
+
+`FilterSettings` stores `enabled`, `mode` (`DAY`/`NIGHT`), `tintAlpha` and `dimAlpha` in
+`SharedPreferences`. A `BootReceiver` re-starts the service after reboot **only if** the user
+left it enabled. The toggle in the UI writes the state and starts/stops the service.
+
+### 5.6 Day / Night profiles
+
+`FilterSettings.mode` selects the parameter set from §4.6. The user can still fine-tune the
+tint and dim sliders; switching profile resets them to that profile's defaults.
+
+---
+
+## 6. Architecture
+
+```
+app/src/main/
+├── AndroidManifest.xml
+├── java/com/andromyth/screenfilter/
+│   ├── MainActivity.kt      # toggle, profile selector, sliders, permission flow
+│   ├── FilterService.kt     # foreground service + overlay window lifecycle
+│   ├── OverlayView.kt       # custom View that draws dim + warm tint
+│   ├── FilterSettings.kt    # persisted settings + CCT→RGB math + profile defaults
+│   └── BootReceiver.kt      # restore filter after reboot when enabled
+└── res/
+    ├── layout/activity_main.xml
+    ├── values/strings.xml
+    ├── values/themes.xml
+    └── drawable/…
+```
+
+Data flow:
+
+```
+MainActivity ──writes──▶ FilterSettings (SharedPreferences)
+     │                         │
+     │ start/stop              │ read
+     ▼                         ▼
+FilterService ───────────▶ OverlayView (CCT→RGB, alpha)
+     │
+     └── WindowManager.addView(TYPE_APPLICATION_OVERLAY)
+```
+
+---
+
+## 7. Build and run
+
+Requirements:
+
+- JDK 17
+- Android SDK with platform `android-35` (build-tools 35+)
+- Gradle 8.9+ (AGP 8.7+) or Gradle 9.x (AGP 9.x)
+
+Build:
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+./gradlew assembleDebug
+# APK: app/build/outputs/apk/debug/app-debug.apk
+```
+
+Install:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+First run:
+
+1. Tap **Grant overlay permission** and allow "Display over other apps".
+2. Turn the filter **on**.
+3. Pick **Day** or **Night** and adjust the tint / brightness sliders.
+4. The filter stays on until you turn it off.
+
+---
+
+## 8. Roadmap
+
+- [x] Research + design + calculations
+- [ ] Overlay service + full-UI tint
+- [ ] Manual persistent toggle + boot restore
+- [ ] Day / Night profiles + sliders
+- [ ] Ambient-light auto tuning (optional, off by default — activation stays manual)
+- [ ] Flicker-safe minimum brightness
+- [ ] On-device validation (subjective comfort + lux / mEDI / CCT measurements)
+- [ ] Release build + signed APK
