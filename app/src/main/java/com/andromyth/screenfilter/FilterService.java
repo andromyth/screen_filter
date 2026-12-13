@@ -70,7 +70,9 @@ public class FilterService extends Service {
 
         startForeground(NOTIFICATION_ID, buildNotification());
 
-        if (FilterSettings.isEnabled(this) && Settings.canDrawOverlays(this)) {
+        String foregroundPackage = FilterSettings.getForegroundPackage(this);
+        boolean excluded = FilterSettings.isPackageExcluded(this, foregroundPackage);
+        if (FilterSettings.isEnabled(this) && Settings.canDrawOverlays(this) && !excluded) {
             showOverlay();
         } else {
             removeOverlay();
