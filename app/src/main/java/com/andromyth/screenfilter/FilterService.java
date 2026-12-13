@@ -21,6 +21,8 @@ public class FilterService extends Service {
 
     private static final String CHANNEL_ID = "screen_filter";
     private static final int NOTIFICATION_ID = 1001;
+    // Android 12+ limits pass-through touches from a single obscuring overlay to 0.8.
+    private static final float MAX_TOUCH_PASS_THROUGH_OPACITY = 0.8f;
 
     private WindowManager windowManager;
     private OverlayView overlayView;
@@ -96,6 +98,11 @@ public class FilterService extends Service {
                 flags,
                 PixelFormat.TRANSLUCENT);
 
+        // Pixel alpha alone is not sufficient for Android 12+'s obscured-touch check.
+        // Keep older Android versions at full window opacity; apply the pass-through cap on S+.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.alpha = MAX_TOUCH_PASS_THROUGH_OPACITY;
+        }
         params.gravity = Gravity.TOP | Gravity.START;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -103,7 +110,6 @@ public class FilterService extends Service {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Extend into status/nav bar insets for true full-UI coverage.
             params.setFitInsetsTypes(0);
         }
 
