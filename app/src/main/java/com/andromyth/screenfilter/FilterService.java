@@ -98,9 +98,11 @@ public class FilterService extends Service {
                 flags,
                 PixelFormat.TRANSLUCENT);
 
-        // Pixel alpha alone is not sufficient for Android's obscured-touch security check.
-        // Set the window-level opacity so taps can pass through on Android 12+.
-        params.alpha = MAX_TOUCH_PASS_THROUGH_OPACITY;
+        // Pixel alpha alone is not sufficient for Android 12+'s obscured-touch check.
+        // Keep older Android versions at full window opacity; apply the pass-through cap on S+.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.alpha = MAX_TOUCH_PASS_THROUGH_OPACITY;
+        }
         params.gravity = Gravity.TOP | Gravity.START;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
