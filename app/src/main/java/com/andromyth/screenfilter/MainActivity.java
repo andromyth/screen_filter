@@ -170,9 +170,11 @@ public class MainActivity extends Activity {
         });
 
         List<ResolveInfo> selectable = new ArrayList<>();
+        Set<String> seenPackages = new HashSet<>();
         for (ResolveInfo app : apps) {
             if (app.activityInfo != null
-                    && !getPackageName().equals(app.activityInfo.packageName)) {
+                    && !getPackageName().equals(app.activityInfo.packageName)
+                    && seenPackages.add(app.activityInfo.packageName)) {
                 selectable.add(app);
             }
         }
