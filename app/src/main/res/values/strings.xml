@@ -3,4 +3,5 @@
     <string name="notification_channel">Screen filter</string>
     <string name="notification_title">Screen filter is on</string>
     <string name="notification_text">Eye-protection filter is active</string>
+    <string name="app_monitor_description">Temporarily pauses the screen filter in apps you select. It only reads app-window change events and does not inspect screen content.</string>
 </resources>
