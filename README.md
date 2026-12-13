@@ -4,7 +4,7 @@ An evidence-informed, full-screen **eye-protection filter for Android**.
 
 Activate it once and it stays active until you change it — the same mental model as
 Xiaomi's *Read Mode*. When active it tints the **entire UI** (app content, status bar and
-navigation bar) to reduce blue light, add a warm tone, and cap screen brightness. It has
+navigation bar) to reduce short-wavelength output, add a warm tone, and reduce apparent luminance with an overlay scrim. It has
 separate **Day** and **Night** profiles so it is useful both during the day and at night.
 
 > Status: planning + implementation in progress.
@@ -227,41 +227,30 @@ warm tint the total light reaching the eye is:
 out = (1 - d) * [ (1 - a) * src + a * C ]
 ```
 
-### 4.4 Melanopic EDI (approximate in-app estimate)
+### 4.4 Melanopic EDI (research estimate, not an app measurement)
 
-Melanopic EDI (mEDI) is the daylight illuminance that would produce the same melanopic
-irradiance as the screen. For a small screen viewed at distance `d`:
-
-```
-E_eye  ≈ L * A / d²                (vertical illuminance at the eye, lux)
-mEDI   ≈ E_eye * k_mel             (k_mel ≈ 0.6–0.9 for a white screen; lower when warmer)
-```
-
-where `L` is screen luminance (cd/m²) and `A` is the emitting area (m²).
-
-**Phones are held close — often 20–30 cm, sometimes less.** Because illuminance scales with
-`1/d²`, close range dominates the exposure. With `L = 200 cd/m²`, `A = 0.012 m²`,
-`k_mel ≈ 0.7`:
-
-| Distance `d` | `E_eye` (lux) | mEDI (approx) |
-|---:|---:|---:|
-| 40 cm | 15.0 | 10.5 |
-| 30 cm | 26.7 | 18.7 |
-| 25 cm | 38.4 | 26.9 |
-| 20 cm | 60.0 | 42.0 |
-
-At 25 cm a 200 cd/m² screen is already ≈ 27 mEDI — far above the ≤ 10 evening target. To hit
-the target at 25 cm the screen luminance must fall to roughly **75 cd/m²**:
+For an ideal small, uniformly bright screen facing the eye, a first-order geometric estimate
+of vertical illuminance is:
 
 ```
-L_max = mEDI_target / (k_mel * A / d²)
-      = 10 / (0.7 * 0.012 / 0.25²) ≈  75 cd/m²   at 25 cm
-      = 10 / (0.7 * 0.012 / 0.30²) ≈ 107 cd/m²   at 30 cm
+E_eye ≈ L * A / d²
 ```
 
-This is why the **Night** profile dims aggressively *and* warms the tone, and why the app
-recommends holding the phone **≥ 30 cm** away. For very close use the user should also lower
-the system brightness. A distance reminder is on the roadmap.
+where `L` is measured screen luminance (cd/m²), `A` is emitting area (m²), and `d` is
+viewing distance (m). This ignores viewing angle, reflections, room light and non-uniform
+screen content. For example, `L = 200 cd/m²`, `A = 0.012 m²`, and `d = 0.30 m`
+give approximately **26.7 lux** at the eye under those idealized assumptions.
+
+Converting that value to melanopic EDI requires the display's spectral power distribution
+and the melanopic daylight efficacy ratio. A colour-temperature-to-RGB approximation is not
+a measurement of that spectrum, and the app does not measure screen luminance or spectral
+output. Therefore this repository does **not** calculate or measure mEDI; any mEDI value
+would be illustrative only and must not be presented as a measured exposure or a guaranteed
+evening-light target.
+
+Illuminance from a small source falls approximately with `1/d²`, so holding the phone farther
+away generally reduces eye illuminance. Actual exposure depends on panel output, content,
+viewing geometry, ambient light and the device's display characteristics.
 
 ### 4.5 Flicker thresholds (IEEE Std 1789-2015)
 
@@ -280,15 +269,14 @@ system brightness in the DC region and let the overlay handle dimming. See §3.1
 
 ### 4.6 Default profile parameters
 
-| Profile | CCT | Tint alpha `a` | Dim alpha `d` | Blue reduction* | mEDI (30 cm, ~200 cd/m² base) |
-|---|---:|---:|---:|---:|---:|
-| **Day** | 4500 K | 0.20 | 0.05 | ≈ 5 % | ~ 30 lux |
-| **Night** | 2700 K | 0.55 | 0.40 | ≈ 36 % | ≈ 11 lux |
+| Profile | CCT | Tint alpha `a` | Dim alpha `d` | Blue reduction* |
+|---|---:|---:|---:|---:|
+| **Day** | 4500 K | 0.20 | 0.05 | ≈ 5 % |
+| **Night** | 2700 K | 0.55 | 0.40 | ≈ 36 % |
 
-\* for white content, computed with §4.2. Night dimming assumes a ~200 cd/m² baseline; the
-resulting ~120 cd/m² at 30 cm lands near the ≤10 mEDI evening target. At 20–25 cm the user
-should also lower the system brightness (see §4.4). Values are deliberately conservative and
-are exposed as user-adjustable sliders.
+\* For white content, before accounting for the Android 12+ window-level opacity cap,
+computed with §4.2. These are compositing estimates, not measured spectral reductions.
+The app does not measure panel luminance, spectral output, PWM frequency or mEDI.
 
 ---
 
