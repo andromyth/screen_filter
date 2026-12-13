@@ -319,7 +319,7 @@ windowManager.addView(overlayView, params)
 
 `FLAG_NOT_TOUCHABLE` requests touch pass-through, but Android 12+ also checks the overlay window's opacity. The service explicitly sets `LayoutParams.alpha = 0.8`, the documented default maximum obscuring opacity for a single overlay, to reduce rejected pass-through touches. This slightly limits the maximum effective filter strength.
 
-This does **not** override apps that deliberately block all third-party overlays (common in some banking, payment, authentication and system permission screens). Turn the filter off before using those screens. Automatic per-app pausing is a separate feature and is not implemented yet.
+This does **not** override apps that deliberately block the overlay permission itself (common in some banking, payment, authentication and system permission screens). For apps that object to an active overlay, the optional AccessibilityService can pause the filter in user-selected apps. Enable **Screen Filter App Monitor** in Android Accessibility settings, then select apps under **Choose apps to pause filter in**. The service listens only for window/app-change events (`canRetrieveWindowContent=false`); it does not read screen text or interact with apps. Accessibility access is optional and must be enabled by the user.
 
 `FLAG_LAYOUT_IN_SCREEN` + `fitInsetsTypes = 0` extend the tint under the system bars.
 
@@ -439,6 +439,7 @@ First run:
 2. Turn the filter **on**.
 3. Pick **Day** or **Night** and adjust the tint / brightness sliders.
 4. The filter stays on until you turn it off.
+5. Optional: enable **Screen Filter App Monitor** in Android Accessibility settings, then choose apps where the filter should pause. Disable the accessibility service at any time to stop app monitoring.
 
 ---
 
@@ -449,6 +450,7 @@ First run:
 - [x] Overlay service + full-UI tint
 - [x] Manual persistent toggle + boot restore
 - [x] Day / Night profiles + sliders
+- [x] Optional per-app filter suspension via AccessibilityService
 - [ ] Ambient-light auto tuning (optional, off by default — activation stays manual)
 - [ ] Close-range distance reminder / guidance
 - [ ] Flicker-safe minimum brightness
