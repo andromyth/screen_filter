@@ -403,6 +403,9 @@ MainActivity ──writes──▶ FilterSettings (SharedPreferences)
      │                         │
      │ start/stop              │ read
      ▼                         ▼
+AppMonitorService ──foreground package──▶ FilterSettings exclusions
+     │                                      │
+     └── triggers update ───────────────────┘
 FilterService ───────────▶ OverlayView (CCT→RGB, alpha)
      │
      └── WindowManager.addView(TYPE_APPLICATION_OVERLAY)
