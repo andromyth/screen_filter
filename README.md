@@ -329,7 +329,10 @@ val params = WindowManager.LayoutParams(
 windowManager.addView(overlayView, params)
 ```
 
-`FLAG_NOT_TOUCHABLE` means touches pass straight through, so the phone stays usable.
+`FLAG_NOT_TOUCHABLE` requests touch pass-through, but Android 12+ also checks the overlay window's opacity. The service explicitly sets `LayoutParams.alpha = 0.8`, the documented default maximum obscuring opacity for a single overlay, to reduce rejected pass-through touches. This slightly limits the maximum effective filter strength.
+
+This does **not** override apps that deliberately block all third-party overlays (common in some banking, payment, authentication and system permission screens). Turn the filter off before using those screens. Automatic per-app pausing is a separate feature and is not implemented yet.
+
 `FLAG_LAYOUT_IN_SCREEN` + `fitInsetsTypes = 0` extend the tint under the system bars.
 
 ### 5.3 Drawing the tint
