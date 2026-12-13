@@ -11,6 +11,8 @@ public final class FilterSettings {
     private static final String KEY_MODE = "mode";
     private static final String KEY_TINT = "tint_alpha";
     private static final String KEY_DIM = "dim_alpha";
+    private static final String KEY_EXCLUDED_PACKAGES = "excluded_packages";
+    private static final String KEY_FOREGROUND_PACKAGE = "foreground_package";
 
     public static final int DAY_CCT = 4500;
     public static final int NIGHT_CCT = 2700;
@@ -31,6 +33,29 @@ public final class FilterSettings {
 
     public static void setEnabled(Context c, boolean v) {
         prefs(c).edit().putBoolean(KEY_ENABLED, v).apply();
+    }
+
+    public static java.util.Set<String> getExcludedPackages(Context c) {
+        java.util.Set<String> stored = prefs(c).getStringSet(KEY_EXCLUDED_PACKAGES,
+                java.util.Collections.emptySet());
+        return new java.util.HashSet<>(stored);
+    }
+
+    public static void setExcludedPackages(Context c, java.util.Set<String> packages) {
+        prefs(c).edit().putStringSet(KEY_EXCLUDED_PACKAGES,
+                new java.util.HashSet<>(packages)).apply();
+    }
+
+    public static boolean isPackageExcluded(Context c, String packageName) {
+        return packageName != null && getExcludedPackages(c).contains(packageName);
+    }
+
+    public static void setForegroundPackage(Context c, String packageName) {
+        prefs(c).edit().putString(KEY_FOREGROUND_PACKAGE, packageName).apply();
+    }
+
+    public static String getForegroundPackage(Context c) {
+        return prefs(c).getString(KEY_FOREGROUND_PACKAGE, null);
     }
 
     public static Mode getMode(Context c) {
