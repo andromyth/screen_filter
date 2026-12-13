@@ -126,6 +126,54 @@
             android:textColor="#555555" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="App compatibility"
+            android:textStyle="bold"
+            android:textColor="#1A1A1A" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Optionally pause the filter in selected apps. Accessibility access is required to detect which app is in the foreground; screen content is not read."
+            android:textSize="13sp"
+            android:textColor="#555555" />
+
+        <Button
+            android:id="@+id/btn_accessibility"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Enable app detection" />
+
+        <TextView
+            android:id="@+id/text_accessibility_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="App detection: off"
+            android:textSize="13sp"
+            android:textColor="#777777" />
+
+        <Button
+            android:id="@+id/btn_excluded_apps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Choose apps to pause filter in" />
+
+        <TextView
+            android:id="@+id/text_excluded_apps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="No excluded apps"
+            android:textSize="13sp"
+            android:textColor="#777777" />
+
+        <TextView
             android:id="@+id/text_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
