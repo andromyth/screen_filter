@@ -10,8 +10,7 @@ public class AppMonitorService extends AccessibilityService {
             return;
         }
         int type = event.getEventType();
-        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                && type != AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             return;
         }
 
@@ -41,11 +40,11 @@ public class AppMonitorService extends AccessibilityService {
     }
 
     @Override
-    public void onDestroy() {
+    public boolean onUnbind(android.content.Intent intent) {
         FilterSettings.setForegroundPackage(this, null);
         if (FilterSettings.isEnabled(this)) {
             FilterService.update(this);
         }
-        super.onDestroy();
+        return super.onUnbind(intent);
     }
 }
