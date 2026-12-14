@@ -9,12 +9,12 @@ on:
       tag_name:
         description: Release tag (must match app versionName)
         required: true
-        default: v0.1.0
+        default: v0.1.1
         type: string
       release_name:
         description: GitHub release title
         required: true
-        default: Screen Filter v0.1.0
+        default: Screen Filter v0.1.1
         type: string
 
 permissions:
@@ -54,6 +54,8 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon clean assembleRelease
           test -s app/build/outputs/apk/release/app-release.apk
+          APKSIGNER="$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
