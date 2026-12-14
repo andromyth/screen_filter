@@ -28,10 +28,6 @@ android {
         includeInBundle = false
     }
 
-    vcsInfo {
-        include = false
-    }
-
     signingConfigs {
         create("permanent") {
             if (keystorePropsFile.exists()) {
